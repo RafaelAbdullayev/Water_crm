@@ -36,9 +36,7 @@ def create_review(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Создание отзыва (только авторизованные пользователи)"""
     try:
-        # Проверка авторизации
         if not current_user:
             raise HTTPException(status_code=401, detail="Требуется авторизация")
         
@@ -72,7 +70,7 @@ def create_review(
             "updated_at": review.updated_at
         }
     except Exception as e:
-        print(f"❌ Ошибка создания отзыва: {e}")
+        print(f"Ошибка создания отзыва: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/", response_model=List[ReviewResponse])
@@ -81,7 +79,6 @@ def get_reviews(
     approved_only: bool = True,
     db: Session = Depends(get_db)
 ):
-    """Получение отзывов (все видят только одобренные)"""
     try:
         query = db.query(Review)
         if approved_only:
@@ -112,7 +109,7 @@ def get_reviews(
         
         return result
     except Exception as e:
-        print(f"❌ Ошибка получения отзывов: {e}")
+        print(f"Ошибка получения отзывов: {e}")
         return []
 
 @router.get("/admin", response_model=List[ReviewResponse])
@@ -120,7 +117,6 @@ def get_all_reviews_admin(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Получение ВСЕХ отзывов (только админ)"""
     try:
         if not current_user or current_user.role != "admin":
             raise HTTPException(status_code=403, detail="Доступ запрещен")
@@ -148,7 +144,7 @@ def get_all_reviews_admin(
         
         return result
     except Exception as e:
-        print(f"❌ Ошибка получения отзывов админом: {e}")
+        print(f"Ошибка получения отзывов админом: {e}")
         return []
 
 @router.put("/{review_id}/approve")
@@ -157,7 +153,6 @@ def approve_review(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Одобрение отзыва (админ)"""
     try:
         if not current_user or current_user.role != "admin":
             raise HTTPException(status_code=403, detail="Доступ запрещен")
@@ -172,7 +167,7 @@ def approve_review(
         
         return {"message": "Отзыв одобрен", "review_id": review.id}
     except Exception as e:
-        print(f"❌ Ошибка одобрения отзыва: {e}")
+        print(f"Ошибка одобрения отзыва: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.delete("/{review_id}")
@@ -181,7 +176,6 @@ def delete_review(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Удаление отзыва (админ)"""
     try:
         if not current_user or current_user.role != "admin":
             raise HTTPException(status_code=403, detail="Доступ запрещен")
@@ -195,5 +189,5 @@ def delete_review(
         
         return {"message": "Отзыв удален"}
     except Exception as e:
-        print(f"❌ Ошибка удаления отзыва: {e}")
+        print(f"Ошибка удаления отзыва: {e}")
         raise HTTPException(status_code=500, detail=str(e))

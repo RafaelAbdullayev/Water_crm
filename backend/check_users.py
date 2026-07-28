@@ -1,24 +1,21 @@
-from app.core.database import SessionLocal
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 from app.models.user import User
+import os
 
-db = SessionLocal()
-users = db.query(User).all()
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./water_delivery.db")
+engine = create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-print("=" * 50)
-print("📋 ВСЕ ПОЛЬЗОВАТЕЛИ В БД")
-print("=" * 50)
+def check_users():
+    db = SessionLocal()
+    try:
+        users = db.query(User).all()
+        print(f"Всего пользователей: {len(users)}")
+        for u in users:
+            print(f"ID: {u.id}, Имя: {u.username}, Роль: {u.role}, Активен: {u.is_active}")
+    finally:
+        db.close()
 
-if users:
-    for u in users:
-        print(f"ID: {u.id}")
-        print(f"  username: {u.username}")
-        print(f"  phone: {u.phone}")
-        print(f"  full_name: {u.full_name}")
-        print(f"  company_name: {u.company_name}")
-        print(f"  role: {u.role}")
-        print(f"  balance: {u.balance}")
-        print("-" * 30)
-else:
-    print("❌ Пользователей нет!")
-
-db.close()
+if __name__ == "__main__":
+    check_users()

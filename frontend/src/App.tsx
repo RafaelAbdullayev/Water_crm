@@ -11,7 +11,6 @@ import ClientDashboard from './pages/ClientDashboard';
 import ClientInvoices from './pages/ClientInvoices';
 import ClientLogin from './pages/ClientLogin';
 
-// Компонент для защиты админ-маршрута
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const token = localStorage.getItem('access_token');
   const user = localStorage.getItem('user');
@@ -32,7 +31,6 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-// Компонент для защиты клиент-маршрута
 const ClientRoute = ({ children }: { children: React.ReactNode }) => {
   const token = localStorage.getItem('access_token');
   
@@ -48,7 +46,6 @@ function App() {
     <Router>
       <Toaster position="top-center" />
       <Routes>
-        {/* Публичные страницы */}
         <Route path="/" element={<HomePage />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
@@ -56,7 +53,6 @@ function App() {
         <Route path="/admin-login" element={<AdminLogin />} />
         <Route path="/payment/:orderId" element={<Payment />} />
         
-        {/* Админ-панель */}
         <Route 
           path="/admin" 
           element={
@@ -66,7 +62,6 @@ function App() {
           } 
         />
         
-        {/* Клиентский кабинет */}
         <Route 
           path="/client/dashboard" 
           element={
@@ -76,7 +71,6 @@ function App() {
           } 
         />
         
-        {/* Счета для юрлица */}
         <Route 
           path="/my-invoices" 
           element={

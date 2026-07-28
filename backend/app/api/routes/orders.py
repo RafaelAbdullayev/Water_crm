@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List, Optional
 from ...core.database import get_db
-from ...core.security import get_current_user, get_current_admin
+from ...core.security import get_current_user, get_current_admin, oauth2_scheme
 from ...models.order import Order, OrderStatus, PaymentStatus
 from ...models.product import Product
 from ...models.user import User
@@ -11,6 +11,8 @@ from ...models.invoice import Invoice, InvoiceStatus
 from ...models.transaction import Transaction, TransactionType
 from pydantic import BaseModel
 from datetime import datetime
+from jose import JWTError, jwt
+from ...core.config import settings
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -46,19 +48,35 @@ class OrderResponse(BaseModel):
     created_at: datetime
     updated_at: Optional[datetime] = None
 
+async def get_current_user_optional(
+    token: str = Depends(oauth2_scheme),
+    db: Session = Depends(get_db)
+):
+    """Получение пользователя из токена (опционально)"""
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+        username: str = payload.get("sub")
+        if username is None:
+            return None
+        user = db.query(User).filter(User.username == username).first()
+        return user
+    except JWTError:
+        return None
+    except Exception:
+        return None
+
 @router.get("/", response_model=List[OrderResponse])
 def get_orders(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Получение ВСЕХ заказов (только админ)"""
     try:
         orders = db.query(Order).order_by(Order.created_at.desc()).all()
-        
         result = []
         for o in orders:
             product_name = o.product.name if o.product else "Вода"
-            
             result.append({
                 "id": o.id,
                 "product_id": o.product_id,
@@ -77,10 +95,9 @@ def get_orders(
                 "created_at": o.created_at,
                 "updated_at": o.updated_at
             })
-        
         return result
     except Exception as e:
-        print(f"❌ Ошибка получения заказов: {e}")
+        print(f"Ошибка получения заказов: {e}")
         return []
 
 @router.get("/statistics")
@@ -88,7 +105,6 @@ def get_statistics(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Статистика заказов (только админ)"""
     try:
         total_orders = db.query(Order).count()
         total_revenue = db.query(func.sum(Order.total_price)).filter(
@@ -106,7 +122,7 @@ def get_statistics(
             "pending_orders": pending_orders
         }
     except Exception as e:
-        print(f"❌ Ошибка статистики: {e}")
+        print(f"Ошибка статистики: {e}")
         return {
             "total_orders": 0,
             "total_revenue": 0.0,
@@ -115,13 +131,12 @@ def get_statistics(
             "pending_orders": 0
         }
 
-@router.post("/", response_model=OrderResponse)
+@router.post("", response_model=OrderResponse)
 def create_order(
     order_data: OrderCreate,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user)
+    current_user: Optional[User] = Depends(get_current_user_optional)
 ):
-    """Создание нового заказа"""
     try:
         print("=" * 60)
         print("📝 СОЗДАНИЕ ЗАКАЗА")
@@ -140,7 +155,6 @@ def create_order(
         
         total_price = order_data.total_price or (product.price * order_data.quantity)
         
-        # Для юрлица - сразу оплачен, для частного - ожидает оплаты
         if current_user and current_user.role == "legal":
             payment_status = PaymentStatus.PAID
             is_guest = False
@@ -168,12 +182,10 @@ def create_order(
         db.commit()
         db.refresh(order)
         
-        print(f"✅ Заказ #{order.id} создан на сумму {order.total_price} ₽")
+        print(f"✅ Заказ #{order.id} создан на сумму {order.total_price} руб.")
         
-        # Если юрлицо - создаем счет и транзакцию
         if current_user and current_user.role == "legal":
             try:
-                # Создаем счет
                 invoice_count = db.query(Invoice).count() + 1
                 invoice_number = f"INV-{datetime.now().strftime('%Y%m')}-{invoice_count:04d}"
                 
@@ -188,7 +200,6 @@ def create_order(
                 db.commit()
                 print(f"  📄 Счет #{invoice_number} создан")
                 
-                # СОЗДАЕМ ТРАНЗАКЦИЮ (доход)
                 transaction = Transaction(
                     user_id=current_user.id,
                     order_id=order.id,
@@ -198,10 +209,9 @@ def create_order(
                 )
                 db.add(transaction)
                 
-                # Обновляем баланс юрлица
                 current_user.balance = (current_user.balance or 0) + order.total_price
                 db.commit()
-                print(f"  💰 Баланс обновлен: +{order.total_price} ₽")
+                print(f"  💰 Баланс обновлен: +{order.total_price} руб.")
                 
             except Exception as e:
                 print(f"❌ Ошибка создания счета: {e}")
@@ -235,7 +245,6 @@ def update_order(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Обновление заказа (только админ)"""
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Заказ не найден")
@@ -263,7 +272,6 @@ def confirm_payment(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Подтверждение оплаты заказа (только админ)"""
     try:
         order = db.query(Order).filter(Order.id == order_id).first()
         if not order:
@@ -277,7 +285,6 @@ def confirm_payment(
         
         order.payment_status = PaymentStatus.PAID
         
-        # СОЗДАЕМ ТРАНЗАКЦИЮ
         if order.user_id:
             user = db.query(User).filter(User.id == order.user_id).first()
             if user:
@@ -311,7 +318,6 @@ def delete_order(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Удаление заказа (только админ)"""
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Заказ не найден")

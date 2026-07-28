@@ -1,7 +1,3 @@
-/**
- * Типы данных для приложения доставки воды
- */
-
 export interface Product {
   id: number;
   name: string;

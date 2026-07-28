@@ -1,28 +1,28 @@
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
 
-class ProductBase(BaseModel):
-    name: str = Field(..., min_length=1, max_length=200)
-    volume_liters: float = Field(..., gt=0)
-    price: float = Field(..., gt=0)
-    stock_quantity: int = Field(..., ge=0)
+class ProductCreate(BaseModel):
+    name: str
+    volume_liters: float
+    price: float
+    stock_quantity: int
     image_url: Optional[str] = None
-
-class ProductCreate(ProductBase):
-    pass
 
 class ProductUpdate(BaseModel):
-    name: Optional[str] = Field(None, min_length=1, max_length=200)
-    volume_liters: Optional[float] = Field(None, gt=0)
-    price: Optional[float] = Field(None, gt=0)
-    stock_quantity: Optional[int] = Field(None, ge=0)
+    name: Optional[str] = None
+    volume_liters: Optional[float] = None
+    price: Optional[float] = None
+    stock_quantity: Optional[int] = None
     image_url: Optional[str] = None
-    is_active: Optional[bool] = None
 
-class ProductResponse(ProductBase):
-    model_config = ConfigDict(from_attributes=True)
+class ProductResponse(BaseModel):
     id: int
+    name: str
+    volume_liters: float
+    price: float
+    stock_quantity: int
+    image_url: Optional[str]
     is_active: bool
     created_at: datetime
     updated_at: Optional[datetime]

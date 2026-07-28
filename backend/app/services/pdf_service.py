@@ -9,13 +9,9 @@ import os
 from datetime import datetime
 
 def generate_invoice_pdf(order, user, product, filename="invoice.pdf"):
-    """Генерация PDF накладной"""
-    
-    # Создаем папку для PDF если ее нет
     os.makedirs("invoices", exist_ok=True)
     filepath = f"invoices/{filename}"
     
-    # Создаем PDF документ
     doc = SimpleDocTemplate(filepath, pagesize=A4, 
                            rightMargin=72, leftMargin=72,
                            topMargin=72, bottomMargin=72)
@@ -23,7 +19,6 @@ def generate_invoice_pdf(order, user, product, filename="invoice.pdf"):
     styles = getSampleStyleSheet()
     story = []
     
-    # Заголовок
     title_style = ParagraphStyle(
         'CustomTitle',
         parent=styles['Heading1'],
@@ -33,11 +28,10 @@ def generate_invoice_pdf(order, user, product, filename="invoice.pdf"):
         spaceAfter=30
     )
     
-    story.append(Paragraph("💧 Green World", title_style))
+    story.append(Paragraph("Green World", title_style))
     story.append(Paragraph("СЧЕТ-ФАКТУРА (НАКЛАДНАЯ)", styles['Heading2']))
     story.append(Spacer(1, 20))
     
-    # Номер и дата
     info_style = ParagraphStyle(
         'Info',
         parent=styles['Normal'],
@@ -49,7 +43,6 @@ def generate_invoice_pdf(order, user, product, filename="invoice.pdf"):
     story.append(Paragraph(f"<b>Дата:</b> {datetime.now().strftime('%d.%m.%Y')}", info_style))
     story.append(Spacer(1, 10))
     
-    # Информация о клиенте
     story.append(Paragraph("<b>Информация о клиенте:</b>", styles['Heading4']))
     story.append(Paragraph(f"<b>Компания:</b> {user.company_name or 'Не указано'}", info_style))
     story.append(Paragraph(f"<b>Контактное лицо:</b> {user.full_name or 'Не указано'}", info_style))
@@ -58,7 +51,6 @@ def generate_invoice_pdf(order, user, product, filename="invoice.pdf"):
     story.append(Paragraph(f"<b>Адрес доставки:</b> {order.delivery_address or 'Не указан'}", info_style))
     story.append(Spacer(1, 20))
     
-    # Таблица товаров
     story.append(Paragraph("<b>Товары:</b>", styles['Heading4']))
     
     data = [
@@ -69,8 +61,8 @@ def generate_invoice_pdf(order, user, product, filename="invoice.pdf"):
         '1',
         product.name,
         str(order.quantity),
-        f"{product.price:.2f} ₽",
-        f"{order.total_price:.2f} ₽"
+        f"{product.price:.2f} руб.",
+        f"{order.total_price:.2f} руб."
     ])
     
     table = Table(data, colWidths=[40, 250, 60, 80, 100])
@@ -90,7 +82,6 @@ def generate_invoice_pdf(order, user, product, filename="invoice.pdf"):
     story.append(table)
     story.append(Spacer(1, 20))
     
-    # Итого
     total_style = ParagraphStyle(
         'Total',
         parent=styles['Normal'],
@@ -99,9 +90,8 @@ def generate_invoice_pdf(order, user, product, filename="invoice.pdf"):
         alignment=TA_RIGHT,
         spaceAfter=20
     )
-    story.append(Paragraph(f"<b>ИТОГО К ОПЛАТЕ: {order.total_price:.2f} ₽</b>", total_style))
+    story.append(Paragraph(f"<b>ИТОГО К ОПЛАТЕ: {order.total_price:.2f} руб.</b>", total_style))
     
-    # Подписи
     story.append(Spacer(1, 40))
     signature_style = ParagraphStyle(
         'Signature',
@@ -117,6 +107,5 @@ def generate_invoice_pdf(order, user, product, filename="invoice.pdf"):
     story.append(Spacer(1, 20))
     story.append(Paragraph("М.П.", signature_style))
     
-    # Строим PDF
     doc.build(story)
     return filepath

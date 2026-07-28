@@ -1,48 +1,41 @@
-from app.core.database import SessionLocal, engine, Base
+import os
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 from app.models.user import User
-from app.models import product, order, transaction
-import hashlib
+from app.core.security import get_password_hash
 
-print("=" * 50)
-print("СОЗДАНИЕ АДМИНИСТРАТОРА")
-print("=" * 50)
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./water_delivery.db")
+engine = create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# Создаем таблицы
-print("📦 Создание таблиц...")
-Base.metadata.create_all(bind=engine)
-print("✅ Таблицы созданы")
+def create_admin():
+    db = SessionLocal()
+    try:
+        admin = db.query(User).filter(User.role == "admin").first()
+        if admin:
+            print(f"✅ Администратор уже существует: {admin.username}")
+            return
+        
+        admin = User(
+            username="admin",
+            phone="+70000000000",
+            full_name="Администратор",
+            hashed_password=get_password_hash("admin123"),
+            role="admin",
+            is_active=True,
+            balance=0
+        )
+        db.add(admin)
+        db.commit()
+        print("✅ Администратор создан!")
+        print("   Логин: admin")
+        print("   Пароль: admin123")
+        print("   ⚠️  Смените пароль после первого входа!")
+    except Exception as e:
+        print(f"❌ Ошибка: {e}")
+        db.rollback()
+    finally:
+        db.close()
 
-# Создаем админа
-db = SessionLocal()
-
-# Проверяем есть ли админ
-admin = db.query(User).filter(User.username == "admin").first()
-if admin:
-    print(f"✅ Администратор уже существует: {admin.username}")
-else:
-    admin = User(
-        username='admin',
-        phone='admin',
-        full_name='Администратор',
-        hashed_password=hashlib.sha256('admin123'.encode()).hexdigest(),
-        role='admin',
-        is_active=True,
-        balance=0.0
-    )
-    db.add(admin)
-    db.commit()
-    
-    print("=" * 50)
-    print("✅ АДМИНИСТРАТОР СОЗДАН!")
-    print("=" * 50)
-    print("👤 Логин: admin")
-    print("🔑 Пароль: admin123")
-    print("=" * 50)
-
-# Проверяем
-users = db.query(User).all()
-print("\n📋 Все пользователи в БД:")
-for u in users:
-    print(f"  ID: {u.id}, username: {u.username}, role: {u.role}")
-
-db.close()
+if __name__ == "__main__":
+    create_admin()

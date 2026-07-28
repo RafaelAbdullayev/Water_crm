@@ -1,17 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 from ...core.database import get_db
 from ...core.security import get_current_admin
 from ...models.product import Product
 from ...models.user import User
 from pydantic import BaseModel
-from typing import Optional
 from datetime import datetime
 
 router = APIRouter(prefix="/products", tags=["products"])
 
-# Схемы
 class ProductCreate(BaseModel):
     name: str
     volume_liters: float
@@ -37,13 +35,11 @@ class ProductResponse(BaseModel):
     created_at: datetime
     updated_at: Optional[datetime]
 
-# Эндпоинты
 @router.get("/", response_model=List[ProductResponse])
 def get_products(
     active_only: bool = True,
     db: Session = Depends(get_db)
 ):
-    """Получение списка товаров"""
     query = db.query(Product)
     if active_only:
         query = query.filter(Product.is_active == True)
@@ -54,7 +50,6 @@ def get_product(
     product_id: int,
     db: Session = Depends(get_db)
 ):
-    """Получение товара по ID"""
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Товар не найден")
@@ -66,7 +61,6 @@ def create_product(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Создание товара (только админ)"""
     try:
         product = Product(
             name=product_data.name,
@@ -90,7 +84,6 @@ def update_product(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Обновление товара (только админ)"""
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Товар не найден")
@@ -109,7 +102,6 @@ def delete_product(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Мягкое удаление товара (только админ)"""
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Товар не найден")

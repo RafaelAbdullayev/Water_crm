@@ -1,0 +1,1 @@
+from .routes import auth_router, products_router, orders_router, invoices_router, finance_router, reviews_router

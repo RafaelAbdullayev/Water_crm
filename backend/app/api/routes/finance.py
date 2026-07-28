@@ -15,7 +15,6 @@ def get_financial_report(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Финансовый отчет"""
     now = datetime.now()
     
     if period == "day":
@@ -29,7 +28,6 @@ def get_financial_report(
     else:
         start_date = now - timedelta(days=30)
     
-    # Доходы от заказов
     paid_orders = db.query(Order).filter(
         Order.payment_status == PaymentStatus.PAID,
         Order.updated_at >= start_date
@@ -37,7 +35,6 @@ def get_financial_report(
     
     total_income = sum(o.total_price for o in paid_orders) if paid_orders else 0
     
-    # Пополнения баланса
     deposits = db.query(Transaction).filter(
         Transaction.type == TransactionType.INCOME,
         Transaction.created_at >= start_date
@@ -45,7 +42,6 @@ def get_financial_report(
     
     total_deposits = sum(t.amount for t in deposits) if deposits else 0
     
-    # Общая выручка
     total_revenue = total_income + total_deposits
     
     return {
