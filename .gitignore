@@ -5,3 +5,17 @@ __pycache__/
 water_delivery.db
 .DS_Store
 *.log
+.vite/
+dist/
+build/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.sqlite3
+*.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*.log
