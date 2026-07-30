@@ -1,0 +1,29 @@
+[
+  {
+    "id": 1,
+    "username": "admin",
+    "phone": "admin",
+    "full_name": "Администратор",
+    "hashed_password": "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+    "role": "admin",
+    "is_active": true,
+    "balance": 0.0
+  },
+  {
+    "id": 2,
+    "username": "+79227688005",
+    "phone": "+79227688005",
+    "email": "",
+    "full_name": "Эмин",
+    "company_name": "OOO АКВАТРЕЙД",
+    "inn": "5254587005-005",
+    "delivery_address": "мира 225",
+    "custom_price": 350,
+    "balance": 0.0,
+    "hashed_password": "1f1eadb420dc9b12b2ba6a9ffc081a2e84b0f34379fc3206a17aba942a2f06dc",
+    "role": "legal",
+    "is_active": true,
+    "created_at": "2026-06-26 11:31:49.638694",
+    "password": "123456"
+  }
+]

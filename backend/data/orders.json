@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "product_id": 1,
+    "product_name": "Вода",
+    "customer_name": "rAFAEL",
+    "customer_phone": "+994554345006",
+    "city": "Москва",
+    "delivery_address": "МИРА 35",
+    "quantity": 6,
+    "total_price": 2100,
+    "status": "В пути",
+    "payment_status": "Ожидает оплаты",
+    "user_id": null,
+    "is_guest": true,
+    "created_at": "2026-06-26 10:28:52.700794"
+  }
+]
