@@ -2,8 +2,29 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Green World - Доставка воды</title>
+    <title>Грин Ворлд - Доставка воды</title>
+
+    <!-- viewport-fit=cover нужен, чтобы страница занимала весь экран
+         iPhone, включая области под «чёлкой» и полосой жестов. Отступы
+         от них добавляет CSS через env(safe-area-inset-*). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Доставка питьевой воды на дом и в офис. Заказ за пару минут." />
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Цвет строки состояния телефона, когда сайт открыт как приложение -->
+    <meta name="theme-color" content="#0369a1" />
+
+    <!-- iPhone добавляет сайт на экран «Домой» по этим тегам: он открывается
+         на весь экран, без адресной строки Safari. Домен и сертификат для
+         этого не нужны — в отличие от установки на Android. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Грин Ворлд" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
     <div id="root"></div>

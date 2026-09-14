@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FileText, Download, Eye, ArrowLeft, Calendar, DollarSign } from 'lucide-react';
+import { FileText, Download, Eye, Calendar, DollarSign } from 'lucide-react';
+import BackClose from '../components/BackClose';
 
 function ClientInvoices() {
   const navigate = useNavigate();
-  const [invoices, setInvoices] = useState([]);
+  const [invoices, setInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
 
   useEffect(() => {
     const token = localStorage.getItem('access_token');
@@ -16,11 +17,12 @@ function ClientInvoices() {
       return;
     }
     fetchInvoices(token);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchInvoices = async (token: string) => {
     try {
-      const response = await fetch('http://localhost:8000/api/invoices/my-invoices', {
+      const response = await fetch('/api/invoices/my-invoices', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -64,19 +66,13 @@ function ClientInvoices() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4">
+    <div className="min-h-screen app-bg py-12 px-4">
       <div className="max-w-6xl mx-auto">
+        <BackClose />
         {/* Шапка */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <button 
-              onClick={() => navigate('/')}
-              className="flex items-center gap-2 text-gray-500 hover:text-gray-700 mb-4"
-            >
-              <ArrowLeft className="w-5 h-5" />
-              На главную
-            </button>
-            <h1 className="text-3xl font-bold text-gray-800">📄 Мои счета</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">📄 Мои счета</h1>
             <p className="text-gray-500 mt-1">Все счета-фактуры по заказам</p>
           </div>
           <div className="text-sm text-gray-500">
@@ -131,7 +127,7 @@ function ClientInvoices() {
                     <button
                       onClick={() => {
                         setSelectedInvoice(invoice);
-                        toast.info('📄 Детали счета');
+                        toast('📄 Детали счета');
                       }}
                       className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm"
                     >

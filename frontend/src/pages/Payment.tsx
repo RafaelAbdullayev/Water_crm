@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CreditCard, Wallet, Banknote, QrCode, CheckCircle, XCircle, ArrowLeft } from 'lucide-react';
+import { CreditCard, Wallet, QrCode, CheckCircle, XCircle } from 'lucide-react';
+import BackClose from '../components/BackClose';
 
 function Payment() {
   const navigate = useNavigate();
@@ -13,7 +14,7 @@ function Payment() {
 
   useEffect(() => {
     const token = localStorage.getItem('access_token');
-    fetch(`http://localhost:8000/api/orders/${orderId}`, {
+    fetch(`/api/orders/${orderId}`, {
       headers: {
         'Authorization': `Bearer ${token}`
       }
@@ -28,7 +29,7 @@ function Payment() {
     
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`http://localhost:8000/api/orders/${orderId}/pay`, {
+      const response = await fetch(`/api/orders/${orderId}/pay`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -71,15 +72,9 @@ function Payment() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4">
+    <div className="min-h-screen app-bg py-12 px-4">
       <div className="max-w-md mx-auto">
-        <button 
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-gray-500 hover:text-gray-700 mb-6"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Назад
-        </button>
+        <BackClose />
 
         <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
           <h2 className="text-2xl font-bold text-gray-800 mb-2">💳 Оплата заказа</h2>
@@ -166,7 +161,7 @@ function Payment() {
               <button
                 onClick={handlePayment}
                 disabled={loading}
-                className="w-full mt-6 bg-gradient-to-r from-blue-500 to-blue-700 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition-all disabled:opacity-50"
+                className="w-full mt-6 bg-gradient-to-r from-blue-500 to-blue-700 text-white py-3 min-h-[48px] rounded-xl font-semibold hover:shadow-lg transition-all disabled:opacity-50"
               >
                 {loading ? '⏳ Обработка...' : '💰 Оплатить'}
               </button>

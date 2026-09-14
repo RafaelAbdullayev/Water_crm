@@ -36,8 +36,8 @@ function Reviews({ productId, orderId, showForm = true }: ReviewsProps) {
   const fetchReviews = async () => {
     try {
       const url = productId 
-        ? `http://localhost:8000/api/reviews?product_id=${productId}&approved_only=true`
-        : 'http://localhost:8000/api/reviews';
+        ? `/api/reviews?product_id=${productId}&approved_only=true`
+        : '/api/reviews';
       
       const response = await fetch(url);
       if (response.ok) {
@@ -54,8 +54,8 @@ function Reviews({ productId, orderId, showForm = true }: ReviewsProps) {
   const fetchStats = async () => {
     try {
       const url = productId 
-        ? `http://localhost:8000/api/reviews/stats?product_id=${productId}`
-        : 'http://localhost:8000/api/reviews/stats';
+        ? `/api/reviews/stats?product_id=${productId}`
+        : '/api/reviews/stats';
       
       const response = await fetch(url);
       if (response.ok) {
@@ -79,7 +79,7 @@ function Reviews({ productId, orderId, showForm = true }: ReviewsProps) {
     setSubmitting(true);
 
     try {
-      const response = await fetch('http://localhost:8000/api/reviews', {
+      const response = await fetch('/api/reviews', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

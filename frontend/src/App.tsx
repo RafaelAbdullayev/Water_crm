@@ -10,34 +10,43 @@ import Payment from './pages/Payment';
 import ClientDashboard from './pages/ClientDashboard';
 import ClientInvoices from './pages/ClientInvoices';
 import ClientLogin from './pages/ClientLogin';
+import Blog from './pages/Blog';
+import Reviews from './pages/Reviews';
+import Profile from './pages/Profile';
+import AboutPage from './pages/AboutPage';
+import FaqPage from './pages/FaqPage';
+import Products from './pages/Products';
+import Services from './pages/Services';
+import MobileTabBar from './components/MobileTabBar';
+import InstallHint from './components/InstallHint';
 
-// Компонент для защиты админ-маршрута
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const token = localStorage.getItem('access_token');
   const user = localStorage.getItem('user');
   
   if (!token || !user) {
-    return <Navigate to="/admin-login" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
   
   try {
     const userData = JSON.parse(user);
     if (userData.role !== 'admin') {
-      return <Navigate to="/admin-login" replace />;
+      return <Navigate to="/admin/login" replace />;
     }
   } catch {
-    return <Navigate to="/admin-login" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
   
   return <>{children}</>;
 };
 
-// Компонент для защиты клиент-маршрута
 const ClientRoute = ({ children }: { children: React.ReactNode }) => {
   const token = localStorage.getItem('access_token');
   
   if (!token) {
-    return <Navigate to="/client/login" replace />;
+    // запоминаем, куда человек шёл, чтобы вернуть его туда после входа
+    const next = encodeURIComponent(window.location.pathname + window.location.search);
+    return <Navigate to={`/login?next=${next}`} replace />;
   }
   
   return <>{children}</>;
@@ -48,15 +57,22 @@ function App() {
     <Router>
       <Toaster position="top-center" />
       <Routes>
-        {/* Публичные страницы */}
         <Route path="/" element={<HomePage />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path="/client/login" element={<ClientLogin />} />
-        <Route path="/admin-login" element={<AdminLogin />} />
+        {/* Скрытый вход в админку: ссылок на него на сайте нет */}
+        <Route path="/admin/login" element={<AdminLogin />} />
+        {/* Старый адрес — чтобы сохранённые закладки не сломались */}
+        <Route path="/admin-login" element={<Navigate to="/admin/login" replace />} />
         <Route path="/payment/:orderId" element={<Payment />} />
+        <Route path="/blog" element={<Blog />} />
+        <Route path="/reviews" element={<Reviews />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/faq" element={<FaqPage />} />
+        <Route path="/products" element={<Products />} />
+        <Route path="/services" element={<Services />} />
         
-        {/* Админ-панель */}
         <Route 
           path="/admin" 
           element={
@@ -66,7 +82,24 @@ function App() {
           } 
         />
         
-        {/* Клиентский кабинет */}
+        {/* Личный кабинет: один компонент, раздел берётся из адреса */}
+        <Route
+          path="/profile"
+          element={
+            <ClientRoute>
+              <Profile />
+            </ClientRoute>
+          }
+        />
+        <Route
+          path="/profile/:section"
+          element={
+            <ClientRoute>
+              <Profile />
+            </ClientRoute>
+          }
+        />
+
         <Route 
           path="/client/dashboard" 
           element={
@@ -76,7 +109,6 @@ function App() {
           } 
         />
         
-        {/* Счета для юрлица */}
         <Route 
           path="/my-invoices" 
           element={
@@ -88,6 +120,11 @@ function App() {
         
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+
+      {/* Нижняя панель и предложение установки — только на телефонах */}
+      <MobileTabBar />
+      <InstallHint />
+
     </Router>
   );
 }

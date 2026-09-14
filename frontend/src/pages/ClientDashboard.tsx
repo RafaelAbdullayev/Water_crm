@@ -1,23 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  User, 
-  Package, 
-  LogOut, 
-  ClipboardList, 
+import {
+  User,
+  LogOut,
+  ClipboardList,
   ShoppingCart,
   FileText,
-  Home,
-  Calendar,
   DollarSign,
   Truck,
   CheckCircle,
   Clock,
   XCircle,
-  Download,
-  Eye
+  Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import BackClose from '../components/BackClose';
 
 function ClientDashboard() {
   const navigate = useNavigate();
@@ -43,12 +40,13 @@ function ClientDashboard() {
 
     setUser(JSON.parse(userData));
     fetchData(token);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
   const fetchData = async (token: string) => {
     try {
       // Загружаем заказы
-      const ordersRes = await fetch('http://localhost:8000/api/orders/my-orders', {
+      const ordersRes = await fetch('/api/orders/my-orders', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
@@ -69,7 +67,7 @@ function ClientDashboard() {
 
       // Загружаем счета (для юрлица)
       if (user?.role === 'legal') {
-        const invoicesRes = await fetch('http://localhost:8000/api/invoices/my-invoices', {
+        const invoicesRes = await fetch('/api/invoices/my-invoices', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (invoicesRes.ok) {
@@ -124,7 +122,7 @@ function ClientDashboard() {
   // Скачивание PDF накладной
   const handleDownloadPDF = (orderId: number) => {
     const token = localStorage.getItem('access_token');
-    window.open(`http://localhost:8000/api/invoices/download/${orderId}?token=${token}`, '_blank');
+    window.open(`/api/invoices/download/${orderId}?token=${token}`, '_blank');
   };
 
   if (loading) {
@@ -165,10 +163,10 @@ function ClientDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen app-bg">
       {/* Шапка */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+        <div className="max-w-7xl mx-auto px-4 py-3 sm:py-4 flex justify-between items-center">
           <div className="flex items-center gap-2">
             <span className="text-2xl">💧</span>
             <h1 className="text-xl font-bold text-gray-800">Личный кабинет</h1>
@@ -179,14 +177,8 @@ function ClientDashboard() {
             )}
           </div>
           <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate('/')}
-              className="flex items-center gap-2 text-gray-500 hover:text-gray-700 transition text-sm"
-            >
-              <Home className="w-4 h-4" />
-              Главная
-            </button>
-            <span className="text-sm text-gray-600">{user.phone}</span>
+            <BackClose compact />
+            <span className="hidden sm:inline text-sm text-gray-600">{user.phone}</span>
             <button 
               onClick={handleLogout} 
               className="text-red-500 hover:text-red-700 transition"
@@ -354,7 +346,7 @@ function ClientDashboard() {
                             <div className="flex gap-2 mt-2">
                               <button
                                 onClick={() => {
-                                  toast.info('📄 Детали заказа');
+                                  toast('📄 Детали заказа');
                                 }}
                                 className="text-sm text-blue-500 hover:text-blue-700"
                               >
@@ -439,7 +431,7 @@ function ClientDashboard() {
               }}>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Выберите воду</label>
-                  <select className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500">
+                  <select className="w-full border border-gray-300 rounded-xl px-4 py-3 min-h-[44px] focus:ring-2 focus:ring-blue-500">
                     <option>Вода 18.9л - 350 ₽</option>
                     <option>Вода 11л - 250 ₽</option>
                     <option>Вода 5л - 150 ₽</option>
@@ -460,7 +452,7 @@ function ClientDashboard() {
                 </div>
                 <button 
                   type="submit"
-                  className="w-full bg-gradient-to-r from-green-500 to-green-700 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition-all"
+                  className="w-full bg-gradient-to-r from-green-500 to-green-700 text-white py-3 min-h-[48px] rounded-xl font-semibold hover:shadow-lg transition-all"
                 >
                   ✅ Оформить заказ
                 </button>

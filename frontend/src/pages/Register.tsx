@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import BackClose from '../components/BackClose';
 
 function Register() {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ function Register() {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:8000/api/auth/register', {
+      const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -61,6 +62,7 @@ function Register() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 to-blue-700 p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 max-h-[90vh] overflow-y-auto">
+        <BackClose />
         <div className="text-center mb-6">
           <div className="text-4xl mb-2">💧</div>
           <h1 className="text-2xl font-bold text-gray-800">Регистрация</h1>
@@ -72,13 +74,16 @@ function Register() {
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">📱 Телефон *</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">📱 Телефон или логин *</label>
             <input
-              type="tel"
+              type="text"
+              inputMode="text"
+              autoCapitalize="none"
+              autoCorrect="off"
               required
               value={formData.phone}
               onChange={(e) => setFormData({...formData, phone: e.target.value})}
-              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500"
+              className="w-full min-h-[44px] border border-gray-300 rounded-xl px-4 py-2.5 min-h-[44px] focus:ring-2 focus:ring-blue-500"
               placeholder="+7 (999) 123-45-67"
             />
           </div>
@@ -90,7 +95,7 @@ function Register() {
               required
               value={formData.full_name}
               onChange={(e) => setFormData({...formData, full_name: e.target.value})}
-              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 min-h-[44px] focus:ring-2 focus:ring-blue-500"
               placeholder="Иван Иванов"
             />
           </div>
@@ -101,7 +106,7 @@ function Register() {
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({...formData, email: e.target.value})}
-              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 min-h-[44px] focus:ring-2 focus:ring-blue-500"
               placeholder="example@mail.com"
             />
           </div>
@@ -112,7 +117,7 @@ function Register() {
               type="text"
               value={formData.delivery_address}
               onChange={(e) => setFormData({...formData, delivery_address: e.target.value})}
-              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 min-h-[44px] focus:ring-2 focus:ring-blue-500"
               placeholder="г. Москва, ул. Примерная, д. 1"
             />
           </div>
@@ -124,7 +129,7 @@ function Register() {
               required
               value={formData.password}
               onChange={(e) => setFormData({...formData, password: e.target.value})}
-              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 min-h-[44px] focus:ring-2 focus:ring-blue-500"
               placeholder="Минимум 6 символов"
             />
           </div>
@@ -136,7 +141,7 @@ function Register() {
               required
               value={formData.confirm_password}
               onChange={(e) => setFormData({...formData, confirm_password: e.target.value})}
-              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 min-h-[44px] focus:ring-2 focus:ring-blue-500"
               placeholder="Повторите пароль"
             />
           </div>
@@ -149,7 +154,7 @@ function Register() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-gradient-to-r from-blue-500 to-blue-700 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition-all disabled:opacity-50"
+            className="w-full bg-gradient-to-r from-blue-500 to-blue-700 text-white py-3 min-h-[48px] rounded-xl font-semibold hover:shadow-lg transition-all disabled:opacity-50"
           >
             {loading ? '⏳ Регистрация...' : '📝 Зарегистрироваться'}
           </button>
@@ -157,7 +162,7 @@ function Register() {
 
         <div className="mt-4 text-center text-sm text-gray-500">
           Уже есть аккаунт?{' '}
-          <Link to="/login" className="text-blue-600 font-semibold hover:underline">
+          <Link to="/login" className="inline-flex items-center min-h-[44px] text-blue-600 font-semibold hover:underline">
             Войти
           </Link>
         </div>

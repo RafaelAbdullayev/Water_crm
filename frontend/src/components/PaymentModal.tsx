@@ -26,7 +26,7 @@ function PaymentModal({ total, orderId, onClose, onSuccess }: PaymentModalProps)
     
     try {
       // Отправляем запрос на создание платежа
-      const response = await fetch('http://localhost:8000/api/payments/create', {
+      const response = await fetch('/api/payments/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,45 +1,47 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.database import engine, Base
-from app.api.routes import auth, products, orders, invoices, finance, reviews
-from app.models import user, product, order, invoice, transaction, review
+from app.api.routes import auth, products, orders, invoices, finance, reviews, profile, integration, admin_settings, assistant, stats, uploads, feedback, courier, courier_admin, notifications, courier_management
+from app.core.config import settings
 
-# Создание таблиц
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="Green World - Water Delivery API",
+    title="Грин Ворлд - Water Delivery API",
     description="API для сервиса доставки воды",
     version="1.0.0"
 )
 
-# Настройка CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://127.0.0.1:5173",
-        "http://127.0.0.1:5174",
-        "*"
-    ],
-    allow_credentials=True,
+    allow_origins=["*"],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Подключение роутеров
 app.include_router(auth.router, prefix="/api")
 app.include_router(products.router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
 app.include_router(invoices.router, prefix="/api")
 app.include_router(finance.router, prefix="/api")
-app.include_router(reviews.router, prefix="/api")  # ← ДОБАВЛЕНО
+app.include_router(reviews.router, prefix="/api")
+app.include_router(profile.router, prefix="/api")
+app.include_router(integration.router, prefix="/api")
+app.include_router(admin_settings.router, prefix="/api")
+app.include_router(assistant.router, prefix="/api")
+app.include_router(stats.router, prefix="/api")
+app.include_router(uploads.router, prefix="/api")
+app.include_router(feedback.router, prefix="/api")
+app.include_router(courier.router, prefix="/api")
+app.include_router(courier_admin.router, prefix="/api")
+app.include_router(notifications.router)
+app.include_router(courier_management.router, prefix="/api")
 
 @app.get("/")
 def root():
     return {
-        "message": "Green World - Water Delivery API",
+        "message": "Грин Ворлд - Water Delivery API",
         "status": "running",
         "version": "1.0.0",
         "endpoints": {
@@ -48,7 +50,14 @@ def root():
             "orders": "/api/orders",
             "invoices": "/api/invoices",
             "finance": "/api/finance",
-            "reviews": "/api/reviews"
+            "reviews": "/api/reviews",
+            "profile": "/api/profile",
+            "integration": "/api/integration",
+            "admin": "/api/admin",
+            "assistant": "/api/assistant",
+            "stats": "/api/stats",
+            "uploads": "/api/uploads",
+            "feedback": "/api/feedback"
         }
     }
 
