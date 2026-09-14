@@ -6,12 +6,12 @@ from ...core.security import get_current_user, get_current_admin
 from ...models.invoice import Invoice, InvoiceStatus
 from ...models.order import Order
 from ...models.user import User
+from ...models.product import Product
 from pydantic import BaseModel
 from datetime import datetime
 
 router = APIRouter(prefix="/invoices", tags=["invoices"])
 
-# ==================== СХЕМЫ ====================
 class InvoiceCreate(BaseModel):
     order_id: int
     amount: float
@@ -40,28 +40,23 @@ class OrderInfo(BaseModel):
 class InvoiceWithOrderResponse(InvoiceResponse):
     order: OrderInfo
 
-# ==================== ЭНДПОИНТЫ ====================
-
+@router.post("", response_model=InvoiceResponse, include_in_schema=False)
 @router.post("/", response_model=InvoiceResponse)
 def create_invoice(
     invoice_data: InvoiceCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Создание счета-фактуры (только админ)"""
-    # Проверяем существование заказа
     order = db.query(Order).filter(Order.id == invoice_data.order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Заказ не найден")
     
-    # Проверяем уникальность номера счета
     existing = db.query(Invoice).filter(
         Invoice.invoice_number == invoice_data.invoice_number
     ).first()
     if existing:
         raise HTTPException(status_code=400, detail="Счет с таким номером уже существует")
     
-    # Создаем счет
     invoice = Invoice(
         order_id=invoice_data.order_id,
         user_id=order.user_id,
@@ -75,12 +70,12 @@ def create_invoice(
     db.refresh(invoice)
     return invoice
 
+@router.get("", response_model=List[InvoiceResponse], include_in_schema=False)
 @router.get("/", response_model=List[InvoiceResponse])
 def get_invoices(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Получение всех счетов (только админ)"""
     invoices = db.query(Invoice).order_by(Invoice.created_at.desc()).all()
     return invoices
 
@@ -89,7 +84,6 @@ def get_my_invoices(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Получение счетов текущего пользователя"""
     invoices = db.query(Invoice).filter(
         Invoice.user_id == current_user.id
     ).order_by(Invoice.created_at.desc()).all()
@@ -101,12 +95,10 @@ def get_invoice(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Получение счета по ID"""
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice:
         raise HTTPException(status_code=404, detail="Счет не найден")
     
-    # Проверка прав доступа
     if current_user.role != "admin" and invoice.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Доступ запрещен")
     
@@ -119,7 +111,6 @@ def update_invoice(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Обновление статуса счета (только админ)"""
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice:
         raise HTTPException(status_code=404, detail="Счет не найден")
@@ -140,7 +131,6 @@ def delete_invoice(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Удаление счета (только админ)"""
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice:
         raise HTTPException(status_code=404, detail="Счет не найден")
@@ -155,12 +145,10 @@ def get_invoices_by_order(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Получение счетов по заказу"""
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Заказ не найден")
     
-    # Проверка прав
     if current_user.role != "admin" and order.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Доступ запрещен")
     
@@ -176,12 +164,10 @@ def generate_invoice(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Автоматическая генерация счета по заказу (админ)"""
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Заказ не найден")
     
-    # Проверяем, есть ли уже счет
     existing = db.query(Invoice).filter(Invoice.order_id == order_id).first()
     if existing:
         return {
@@ -190,11 +176,9 @@ def generate_invoice(
             "invoice_number": existing.invoice_number
         }
     
-    # Генерируем номер счета
     invoice_count = db.query(Invoice).count() + 1
     invoice_number = f"INV-{datetime.now().strftime('%Y%m')}-{invoice_count:04d}"
     
-    # Создаем счет
     invoice = Invoice(
         order_id=order_id,
         user_id=order.user_id,
@@ -213,20 +197,19 @@ def generate_invoice(
         "invoice_number": invoice.invoice_number,
         "amount": invoice.amount
     }
+
 @router.get("/download/{order_id}")
 def download_invoice(
     order_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Скачивание PDF накладной"""
     from ...services.pdf_service import generate_invoice_pdf
     
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Заказ не найден")
     
-    # Проверка прав
     if current_user.role != "admin" and order.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Доступ запрещен")
     

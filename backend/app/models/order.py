@@ -33,9 +33,25 @@ class Order(Base):
     payment_status = Column(Enum(PaymentStatus), default=PaymentStatus.PENDING)
     payment_method = Column(String(50), nullable=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    # Кто из курьеров взял заказ в работу
+    courier_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    # Когда курьер принял заказ в работу
+    accepted_at = Column(DateTime(timezone=True), nullable=True)
+    # Фото подтверждения доставки
+    delivery_photo = Column(String(500), nullable=True)
+    # Подпись клиента
+    client_signature = Column(String(500), nullable=True)
+    # Когда доставлен
+    delivered_at = Column(DateTime(timezone=True), nullable=True)
     is_guest = Column(Boolean, default=True)
+    # Комментарий клиента курьеру: домофон, этаж, удобное время
+    notes = Column(String(500), nullable=True)
+    # Номер документа в 1С и отметка о выгрузке
+    external_id = Column(String(100), nullable=True, index=True)
+    exported_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
     product = relationship("Product")
-    user = relationship("User")
+    user = relationship("User", foreign_keys=[user_id])
+    courier = relationship("User", foreign_keys=[courier_id])

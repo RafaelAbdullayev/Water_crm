@@ -1,13 +1,13 @@
+from datetime import datetime, timedelta, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from ...core.database import get_db
-from ...core.security import create_access_token, get_password_hash, get_current_user, get_current_admin
+from ...core.security import create_access_token, get_password_hash, get_current_user, get_current_admin, verify_password
 from ...models.user import User
 from ...models.product import Product
 from ...models.order import Order
 from ...models.transaction import Transaction, TransactionType
-import hashlib
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -16,7 +16,6 @@ def register_user(
     user_data: dict,
     db: Session = Depends(get_db)
 ):
-    """Регистрация нового пользователя"""
     try:
         existing_user = db.query(User).filter(
             (User.username == user_data.get("username")) | 
@@ -55,7 +54,7 @@ def register_user(
             delivery_address=user_data.get("delivery_address"),
             custom_price=user_data.get("custom_price"),
             balance=0.0,
-            hashed_password=hashlib.sha256(user_data.get("password", "123456").encode()).hexdigest(),
+            hashed_password=get_password_hash(user_data.get("password", "123456")),
             role=role
         )
         
@@ -79,15 +78,29 @@ def register_user(
                 "role": db_user.role
             }
         }
+    except HTTPException:
+        # осмысленный код ответа (401/403/404) не должен превращаться в 500
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+login_attempts = {}
 
 @router.post("/token")
 def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
 ):
-    """Аутентификация пользователя"""
+    # Защита от перебора паролей
+    ip = form_data.client.host if hasattr(form_data, 'client') else "unknown"
+    now = datetime.now()
+    attempts = login_attempts.get(ip, [])
+    attempts = [t for t in attempts if now - t < timedelta(minutes=15)]
+    
+    if len(attempts) >= 10:
+        raise HTTPException(status_code=429, detail="Слишком много попыток. Подождите 15 минут")
+    
+    login_attempts[ip] = attempts
     try:
         user = db.query(User).filter(
             (User.username == form_data.username) | 
@@ -100,8 +113,7 @@ def login(
                 detail="Неверный логин или пароль",
             )
         
-        hashed = hashlib.sha256(form_data.password.encode()).hexdigest()
-        if user.hashed_password != hashed:
+        if not verify_password(form_data.password, user.hashed_password):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Неверный логин или пароль",
@@ -110,7 +122,7 @@ def login(
         if not user.is_active:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Аккаунт деактивирован"
+                detail="Аккаунт заблокирован. Обратитесь к администратору."
             )
         
         access_token = create_access_token(data={"sub": user.username})
@@ -131,6 +143,10 @@ def login(
                 "role": user.role
             }
         }
+    except HTTPException:
+        # 401 и 403 выше — это осмысленные ответы, а не сбой сервера:
+        # пропускаем их как есть, иначе клиент получит 500 вместо кода ошибки
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -138,7 +154,6 @@ def login(
 def get_current_user_info(
     current_user: User = Depends(get_current_user)
 ):
-    """Получение информации о текущем пользователе"""
     return {
         "id": current_user.id,
         "username": current_user.username,
@@ -158,7 +173,6 @@ def get_all_users(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Получение списка ВСЕХ пользователей (только админ)"""
     users = db.query(User).all()
     return [
         {
@@ -186,7 +200,6 @@ def update_user(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Обновление данных пользователя (только админ)"""
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="Пользователь не найден")
@@ -233,7 +246,6 @@ def delete_user(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Удаление пользователя (только админ)"""
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="Пользователь не найден")
@@ -251,7 +263,6 @@ def update_balance(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Обновление баланса пользователя (только админ)"""
     try:
         user_id = request.get("user_id")
         amount = request.get("amount")
@@ -269,7 +280,6 @@ def update_balance(
         old_balance = user.balance or 0
         user.balance = old_balance + float(amount)
         
-        # СОЗДАЕМ ТРАНЗАКЦИЮ
         transaction = Transaction(
             user_id=user_id,
             amount=float(amount),
@@ -285,8 +295,11 @@ def update_balance(
             "new_balance": user.balance,
             "transaction_id": transaction.id
         }
+    except HTTPException:
+        # осмысленный код ответа (401/403/404) не должен превращаться в 500
+        raise
     except Exception as e:
-        print(f"❌ Ошибка: {e}")
+        print(f"Ошибка: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/balance/{user_id}")
@@ -295,7 +308,6 @@ def get_user_balance(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Получение баланса пользователя"""
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="Пользователь не найден")
@@ -306,7 +318,6 @@ def get_all_balances(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Получение балансов всех пользователей"""
     users = db.query(User).all()
     return [
         {
@@ -325,7 +336,6 @@ def delete_user_orders(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
-    """Удаление ВСЕХ заказов пользователя (только админ)"""
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
@@ -355,10 +365,13 @@ def delete_user_orders(
         db.commit()
         
         return {
-            "message": f"✅ Удалено {count} заказов пользователя {user.full_name or user.username}",
+            "message": f"Удалено {count} заказов пользователя {user.full_name or user.username}",
             "user_id": user_id,
             "user_name": user.full_name or user.username,
             "deleted_count": count
         }
+    except HTTPException:
+        # осмысленный код ответа (401/403/404) не должен превращаться в 500
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
